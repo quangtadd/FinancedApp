@@ -1,0 +1,53 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.buildlog/
+.history
+.svn/
+.vscode/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains configure files and settings for vscode
+# which should be committed to VCS. If you want to ignore them, uncomment the following line.
+# .vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/web/
+/ios/Flutter/App.framework
+/ios/Flutter/Flutter.framework
+/ios/Flutter/Generated.xcconfig
+/ios/Flutter/app.flx
+/ios/Flutter/app.zip
+/ios/Flutter/flutter_assets/
+/ios/Pods/
+/ios/Runner.xcworkspace/xcuserdata/
+/android/.gradle
+/android/app/src/main/gen/
+/android/local.properties
+/android/key.properties
+/android/app/build/
+/android/build/
+/android/app/src/main/assets/flutter_assets/
+/android/app/src/main/res/mipmap-*/ic_launcher.png
+/android/app/src/main/res/drawable-*/launch_background.xml
+/android/app/src/main/res/values/strings.xml
+
+# Exceptions to above rules.
+!/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages

@@ -1,0 +1,19 @@
+# Root gitignore
+.DS_Store
+.idea/
+.vscode/
+node_modules/
+dist/
+build/
+*.env
+*.log
+
+# Windows
+Thumbs.db
+
+# Docker
+.docker/
+docker-compose.override.yml
+
+# Keys and Tokens
+sha1.txt

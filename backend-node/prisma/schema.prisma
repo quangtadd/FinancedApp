@@ -1,0 +1,296 @@
+// This is your Prisma schema file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            Int       @id @default(autoincrement())
+  email         String    @unique
+  password_hash String?
+  full_name     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  wallets       Wallet[]
+  categories    Category[]
+  transactions  Transaction[]
+  budgets       Budget[]
+  debts         Debt[]
+
+  // Relations cho Quỹ & Thông báo
+  userFunds     FundMember[]   @relation("UserFunds")
+  notifications UserNotification[] @relation("UserNotifications")
+  sentNotifications UserNotification[] @relation("SenderNotifications")
+  withdrawRequests FundWithdrawRequest[] @relation("UserWithdrawRequests")
+
+  // Relations cho Bill Splitting
+  createdBills     Bill[]            @relation("BillCreator")
+  billParticipants BillParticipant[] @relation("BillParticipant")
+
+  @@map("users")
+}
+
+// ------------------------------------
+// LOẠI VÍ VÀ CÁC ENUMS MỚI
+// ------------------------------------
+enum WalletType {
+  PERSONAL
+  FUND
+  PIGGY_BANK
+}
+
+enum MemberRole {
+  OWNER
+  CO_OWNER
+  MEMBER
+  INVITED
+}
+
+model Wallet {
+  id              Int        @id @default(autoincrement())
+  userId          Int        @map("user_id") // OWNER of the wallet
+  name            String
+  balance         Decimal    @db.Decimal(15, 2)
+  currency        String     @default("VND")
+  type            WalletType @default(PERSONAL)
+  reminderEnabled Boolean    @default(false) @map("reminder_enabled")
+  reminderAmount  Decimal?   @db.Decimal(15, 2) @map("reminder_amount")
+  
+  // Fund specifics
+  inviteCode      String?    @unique @map("invite_code")
+  targetAmount    Decimal?   @db.Decimal(15, 2) @map("target_amount")
+
+  // Piggy Bank auto-deposit (lưu tại mức wallet vì là cá nhân)
+  autoDepositEnabled Boolean  @default(false) @map("auto_deposit_enabled")
+  autoDepositAmount  Decimal? @db.Decimal(15, 2) @map("auto_deposit_amount")
+  autoDepositCron    String?  @map("auto_deposit_cron")
+
+  createdAt       DateTime   @default(now())
+
+  user          User      @relation(fields: [userId], references: [id])
+  transactions  Transaction[]
+  
+  // Danh sách những người trong Quỹ này
+  members       FundMember[] @relation("WalletMembers")
+  notifications UserNotification[] @relation("WalletNotifications")
+  withdrawRequests FundWithdrawRequest[] @relation("FundWithdrawRequests")
+
+  @@map("wallets")
+}
+
+// ------------------------------------
+// THÀNH VIÊN TRONG VÍ QUỸ
+// ------------------------------------
+model FundMember {
+  id            Int        @id @default(autoincrement())
+  walletId      Int        @map("wallet_id")
+  userId        Int        @map("user_id")
+  role          MemberRole @default(MEMBER)
+  joinedAt      DateTime   @default(now())
+
+  // Auto-deposit
+  autoDepositEnabled Boolean @default(false) @map("auto_deposit_enabled")
+  autoDepositAmount  Decimal? @db.Decimal(15, 2) @map("auto_deposit_amount")
+  autoDepositCron    String?  @map("auto_deposit_cron") 
+
+
+  wallet        Wallet     @relation("WalletMembers", fields: [walletId], references: [id])
+  user          User       @relation("UserFunds", fields: [userId], references: [id])
+
+  @@unique([walletId, userId])
+  @@map("fund_members")
+}
+
+// ------------------------------------
+// YÊU CẦU RÚT TIỀN QUỸ (CHỜ DUYỆT)
+// ------------------------------------
+model FundWithdrawRequest {
+  id          Int      @id @default(autoincrement())
+  walletId    Int      @map("wallet_id")
+  userId      Int      @map("user_id")
+  amount      Decimal  @db.Decimal(15, 2)
+  status      String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  note        String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  wallet      Wallet   @relation("FundWithdrawRequests", fields: [walletId], references: [id])
+  user        User     @relation("UserWithdrawRequests", fields: [userId], references: [id])
+
+  @@map("fund_withdraw_requests")
+}
+
+// ------------------------------------
+// HỆ THỐNG THÔNG BÁO / LỜI MỜI QUỸ
+// ------------------------------------
+model UserNotification {
+  id            Int        @id @default(autoincrement())
+  userId        Int        @map("user_id")
+  senderId      Int?       @map("sender_id")
+  walletId      Int?       @map("wallet_id")
+  message       String
+  isRead        Boolean    @default(false)
+  type          String     // "FUND_INVITATION"
+  status        String     @default("PENDING") // PENDING, ACCEPTED, REJECTED
+  createdAt     DateTime   @default(now())
+
+  user          User       @relation("UserNotifications", fields: [userId], references: [id])
+  sender        User?      @relation("SenderNotifications", fields: [senderId], references: [id])
+  wallet        Wallet?    @relation("WalletNotifications", fields: [walletId], references: [id])
+
+  @@map("notifications")
+}
+
+enum CategoryType {
+  INCOME
+  EXPENSE
+}
+
+model Category {
+  id            Int       @id @default(autoincrement())
+  userId        Int?      @map("user_id")
+  type          CategoryType
+  name          String
+  iconCode      String?   @map("icon_code")
+  colorHex      String?   @map("color_hex")
+
+  user          User?     @relation(fields: [userId], references: [id])
+  transactions  Transaction[]
+  budgets       Budget[]
+
+  @@map("categories")
+}
+
+model Transaction {
+  id            Int       @id @default(autoincrement())
+  userId        Int       @map("user_id")
+  walletId      Int       @map("wallet_id")
+  categoryId    Int       @map("category_id")
+  amount        Decimal   @db.Decimal(15, 2)
+  type          CategoryType
+  note          String?   @db.Text
+  transactionDate DateTime @map("transaction_date")
+  createdAt     DateTime  @default(now())
+
+  user          User      @relation(fields: [userId], references: [id])
+  wallet        Wallet    @relation(fields: [walletId], references: [id])
+  category      Category  @relation(fields: [categoryId], references: [id])
+  
+  debtId        Int?      @map("debt_id")
+  debt          Debt?     @relation(fields: [debtId], references: [id])
+
+  @@map("transactions")
+}
+
+model Budget {
+  id            Int       @id @default(autoincrement())
+  userId        Int       @map("user_id")
+  categoryId    Int       @map("category_id")
+  amount        Decimal   @db.Decimal(15, 2)
+  startDate     DateTime  @db.Date @map("start_date")
+  endDate       DateTime  @db.Date @map("end_date")
+
+  user          User      @relation(fields: [userId], references: [id])
+  category      Category  @relation(fields: [categoryId], references: [id])
+
+  @@map("budgets")
+}
+
+// ------------------------------------
+// QUẢN LÝ VAY NỢ / TRẢ NỢ (DEBT & LOAN)
+// ------------------------------------
+enum DebtType {
+  LEND
+  BORROW
+}
+
+enum DebtStatus {
+  PENDING
+  COMPLETED
+  WAITING_ACCEPTANCE
+  REJECTED
+}
+
+model Debt {
+  id               Int           @id @default(autoincrement())
+  userId           Int           @map("user_id")
+  type             DebtType      
+  counterpartyName String        @map("counterparty_name")
+  counterpartyId   Int?          @map("counterparty_id")
+  totalAmount      Decimal       @db.Decimal(15, 2) @map("total_amount")
+  remainingAmount  Decimal       @db.Decimal(15, 2) @map("remaining_amount")
+  description      String?       @db.Text
+  dueDate          DateTime?     @db.Date @map("due_date")
+  status           DebtStatus    @default(PENDING)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  linkedDebtId     Int?          @map("linked_debt_id")
+  autoDeductWallet Boolean       @default(false) @map("auto_deduct_wallet")
+  
+  transactions     Transaction[] 
+  repaymentRequests RepaymentRequest[]
+  user             User          @relation(fields: [userId], references: [id])
+
+  @@map("debts")
+}
+
+model RepaymentRequest {
+  id           Int        @id @default(autoincrement())
+  debtId       Int        @map("debt_id")
+  amount       Decimal    @db.Decimal(15, 2)
+  note         String?    @db.Text
+  addToWallet  Boolean    @default(true) @map("add_to_wallet")
+  status       String     @default("PENDING") // PENDING, ACCEPTED, REJECTED
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  debt         Debt       @relation(fields: [debtId], references: [id], onDelete: Cascade)
+
+  @@map("repayment_requests")
+}
+
+// ------------------------------------
+// CHIA TIỀN HÓA ĐƠN (BILL SPLITTING)
+// ------------------------------------
+enum SplitMethod {
+  EQUAL       // Chia đều
+  EXACT       // Số tiền cụ thể
+  PERCENTAGE  // Theo tỷ lệ %
+}
+
+model Bill {
+  id            Int          @id @default(autoincrement())
+  creatorId     Int          @map("creator_id")
+  name          String       // Tên hóa đơn (VD: "Ăn lẩu sinh nhật")
+  description   String?      @db.Text
+  totalAmount   Decimal      @db.Decimal(15, 2) @map("total_amount")
+  splitMethod   SplitMethod  @default(EQUAL) @map("split_method")
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  creator      User             @relation("BillCreator", fields: [creatorId], references: [id])
+  participants BillParticipant[]
+
+  @@map("bills")
+}
+
+model BillParticipant {
+  id            Int      @id @default(autoincrement())
+  billId        Int      @map("bill_id")
+  userId        Int?     @map("user_id")        // Null nếu không phải user hệ thống
+  displayName   String   @map("display_name")   // Tên hiển thị
+  email         String?                          // Email dùng để tra cứu
+  amountOwed    Decimal  @db.Decimal(15, 2) @map("amount_owed") // Số tiền cần trả
+  debtId        Int?     @map("debt_id")         // Liên kết tới khoản Debt đã tạo tự động
+  isPaid        Boolean  @default(false) @map("is_paid")
+
+  bill          Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  user          User?    @relation("BillParticipant", fields: [userId], references: [id])
+
+  @@map("bill_participants")
+}

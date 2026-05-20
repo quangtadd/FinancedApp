@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: finance_app_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: finance_app
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  # phpmyadmin (Tuỳ chọn: Giao diện UI quản lý database ở localhost:8080)
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: finance_app_phpmyadmin
+    restart: always
+    environment:
+      PMA_HOST: mysql
+      MYSQL_ROOT_PASSWORD: password
+    ports:
+      - "8088:80"
+    depends_on:
+      - mysql
+
+  backend-node:
+    build:
+      context: ./backend-node
+      dockerfile: Dockerfile
+    container_name: finance_app_backend_node
+    restart: always
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./backend-node/.env
+    environment:
+      # Ghi đè DATABASE_URL để kết nối tới container mysql trong cùng network Docker
+      - DATABASE_URL=mysql://root:password@mysql:3306/finance_app
+    depends_on:
+      - mysql
+
+volumes:
+  mysql_data:
