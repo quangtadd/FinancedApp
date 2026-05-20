@@ -53,7 +53,7 @@ class FinanceAppState extends State<FinanceApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Quản lý tài chính',
+      title: 'MoneyFlow',
       theme: ThemeData(
         primarySwatch: Colors.blue,
         fontFamily: 'Inter',

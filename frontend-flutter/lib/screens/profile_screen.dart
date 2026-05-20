@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'login_screen.dart';
+import '../services/notification_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   final VoidCallback onToggleTheme;
@@ -290,6 +291,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _testNotification() async {
+    try {
+      await NotificationService.instance.showNotification(
+        title: '🔔 Test thông báo FinanceApp',
+        body: 'Thông báo đang hoạt động tốt! Bạn sẽ nhận được các nhắc nhở tài chính tại đây.',
+        payload: 'test',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('✅ Đã gửi thông báo test! Kéo thanh trạng thái xuống để xem.'),
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 3),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('❌ Lỗi: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   String _formatDate(String isoDate) {
     if (isoDate.isEmpty) return '';
     try {
@@ -398,6 +425,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       activeThumbColor: Colors.blueAccent,
                     ),
                     onTap: widget.onToggleTheme,
+                  ),
+
+                  _ProfileTile(
+                    icon: Icons.notifications_active_outlined,
+                    title: 'Test thông báo',
+                    subtitle: 'Kiểm tra thông báo hệ thống hoạt động',
+                    trailing: const Icon(Icons.play_circle_outline, size: 22, color: Colors.green),
+                    onTap: _testNotification,
                   ),
 
                   const SizedBox(height: 25),
