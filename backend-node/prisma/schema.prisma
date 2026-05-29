@@ -16,6 +16,8 @@ model User {
   full_name     String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+  role          String    @default("USER") // "USER" | "ADMIN"
+  isActive      Boolean   @default(true) @map("is_active")
   wallets       Wallet[]
   categories    Category[]
   transactions  Transaction[]
@@ -277,6 +279,21 @@ model Bill {
   participants BillParticipant[]
 
   @@map("bills")
+}
+
+// ------------------------------------
+// SYSTEM LOGS (ADMIN)
+// ------------------------------------
+model SystemLog {
+  id          Int      @id @default(autoincrement())
+  level       String   // "INFO" | "ERROR" | "WARN"
+  category    String   // "AUTO_DEPOSIT" | "SYSTEM" | "AUTH"
+  message     String   @db.Text
+  userId      Int?     @map("user_id")
+  meta        String?  @db.Text // JSON extra data
+  createdAt   DateTime @default(now())
+
+  @@map("system_logs")
 }
 
 model BillParticipant {

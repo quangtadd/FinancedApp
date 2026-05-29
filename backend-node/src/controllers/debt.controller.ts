@@ -1,8 +1,6 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
 import { emitToUser } from '../services/socket.service';
-
-const prisma = new PrismaClient();
+import prisma from '../lib/prisma';
 
 // Hàm hỗ trợ để lấy (hoặc tạo) Category mặc định
 async function getOrCreateCategory(userId: number, type: 'INCOME' | 'EXPENSE', name: string) {

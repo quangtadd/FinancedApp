@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MoneyFlow — Admin Panel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary:   #0F1117;
+      --bg-card:      #1A1D2E;
+      --bg-sidebar:   #13151F;
+      --bg-input:     #232636;
+      --accent:       #4F8EF7;
+      --accent-soft:  rgba(79,142,247,0.12);
+      --accent-hover: #6BA3F8;
+      --success:      #4CAF82;
+      --warning:      #F5A623;
+      --danger:       #E05C5C;
+      --info:         #5BC0DE;
+      --text-primary: #E8EBF4;
+      --text-secondary:#8892A4;
+      --border:       rgba(255,255,255,0.07);
+      --shadow:       0 4px 24px rgba(0,0,0,0.4);
+      --radius:       12px;
+      --sidebar-w:    240px;
+    }
+
+    html, body { height: 100%; background: var(--bg-primary); color: var(--text-primary); font-family: 'Inter', sans-serif; }
+
+    /* ═══════════════════════════════ LOGIN ═══════════════════════════════════ */
+    #login-screen {
+      display: flex; align-items: center; justify-content: center; min-height: 100vh;
+      background: radial-gradient(ellipse at 60% 20%, rgba(79,142,247,0.15) 0%, transparent 60%),
+                  radial-gradient(ellipse at 20% 80%, rgba(79,142,247,0.08) 0%, transparent 50%),
+                  var(--bg-primary);
+    }
+    .login-box {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 48px 40px; width: 100%; max-width: 420px;
+      box-shadow: var(--shadow);
+      animation: fadeUp 0.5s ease;
+    }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+    .login-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 36px; }
+    .login-logo .logo-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      background: linear-gradient(135deg, #4F8EF7, #7B5EA7);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; box-shadow: 0 4px 16px rgba(79,142,247,0.4);
+    }
+    .login-logo span { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+    .login-logo small { display: block; font-size: 12px; color: var(--text-secondary); font-weight: 400; letter-spacing: 1px; text-transform: uppercase; }
+    .login-box h2 { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+    .login-box p { color: var(--text-secondary); font-size: 14px; margin-bottom: 32px; }
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 8px; }
+    .form-group input {
+      width: 100%; padding: 12px 16px; background: var(--bg-input);
+      border: 1px solid var(--border); border-radius: 10px; color: var(--text-primary);
+      font-family: inherit; font-size: 14px; outline: none; transition: border 0.2s;
+    }
+    .form-group input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .btn-primary {
+      width: 100%; padding: 13px; background: linear-gradient(135deg, #4F8EF7, #5B72F7);
+      border: none; border-radius: 10px; color: #fff; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s; font-family: inherit;
+    }
+    .btn-primary:hover { background: linear-gradient(135deg, #6BA3F8, #7B86F9); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(79,142,247,0.4); }
+    .btn-primary:active { transform: translateY(0); }
+    .login-error { color: var(--danger); font-size: 13px; margin-top: 12px; text-align: center; min-height: 20px; }
+
+    /* ═══════════════════════════════ APP SHELL ═══════════════════════════════ */
+    #app { display: none; height: 100vh; flex-direction: row; }
+    #app.visible { display: flex; }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: var(--sidebar-w); background: var(--bg-sidebar); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; padding: 24px 16px; flex-shrink: 0;
+      position: relative; overflow: hidden;
+    }
+    .sidebar::before {
+      content: ''; position: absolute; top: -60px; left: -60px;
+      width: 200px; height: 200px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(79,142,247,0.12), transparent 70%);
+      pointer-events: none;
+    }
+    .sidebar-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 36px; padding: 0 4px; }
+    .sidebar-logo .logo-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: linear-gradient(135deg, #4F8EF7, #7B5EA7);
+      display: flex; align-items: center; justify-content: center; font-size: 18px;
+      box-shadow: 0 3px 12px rgba(79,142,247,0.35);
+    }
+    .sidebar-logo .brand { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+    .sidebar-logo .brand small { display: block; font-size: 10px; color: var(--text-secondary); font-weight: 400; letter-spacing: 0.5px; }
+    .nav-section-title { font-size: 10px; font-weight: 600; color: var(--text-secondary); letter-spacing: 1.5px; text-transform: uppercase; padding: 0 10px; margin: 8px 0 4px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px;
+      cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text-secondary);
+      transition: all 0.18s; margin-bottom: 2px; user-select: none;
+    }
+    .nav-item .material-icons-round { font-size: 20px; }
+    .nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text-primary); }
+    .nav-item.active { background: var(--accent-soft); color: var(--accent); }
+    .nav-item.active .material-icons-round { color: var(--accent); }
+    .sidebar-footer { margin-top: auto; }
+    .logout-btn {
+      display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px;
+      background: none; border: 1px solid var(--border); border-radius: 10px;
+      color: var(--text-secondary); font-size: 14px; font-family: inherit; cursor: pointer;
+      transition: all 0.18s;
+    }
+    .logout-btn:hover { border-color: var(--danger); color: var(--danger); background: rgba(224,92,92,0.08); }
+
+    /* MAIN CONTENT */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .topbar {
+      padding: 18px 28px; border-bottom: 1px solid var(--border); display: flex;
+      align-items: center; justify-content: space-between; background: var(--bg-primary);
+      flex-shrink: 0;
+    }
+    .topbar h1 { font-size: 20px; font-weight: 600; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .admin-badge {
+      display: flex; align-items: center; gap: 8px; padding: 6px 14px;
+      background: var(--accent-soft); border: 1px solid rgba(79,142,247,0.25);
+      border-radius: 20px; font-size: 13px; color: var(--accent); font-weight: 500;
+    }
+    .admin-badge .dot { width: 7px; height: 7px; background: var(--success); border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    .content { flex: 1; overflow-y: auto; padding: 28px; }
+    .page { display: none; animation: fadeIn 0.25s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+    /* ═══════════ DASHBOARD ═══════════ */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 22px; position: relative; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+    .stat-card::after {
+      content: ''; position: absolute; top: 0; right: 0; width: 80px; height: 80px;
+      border-radius: 0 12px 0 80px; opacity: 0.08;
+    }
+    .stat-card.blue::after { background: #4F8EF7; }
+    .stat-card.green::after { background: #4CAF82; }
+    .stat-card.orange::after { background: #F5A623; }
+    .stat-card.red::after { background: #E05C5C; }
+    .stat-icon {
+      width: 40px; height: 40px; border-radius: 10px; display: flex;
+      align-items: center; justify-content: center; margin-bottom: 16px;
+      font-size: 20px;
+    }
+    .stat-icon.blue { background: rgba(79,142,247,0.15); color: #4F8EF7; }
+    .stat-icon.green { background: rgba(76,175,130,0.15); color: #4CAF82; }
+    .stat-icon.orange { background: rgba(245,166,35,0.15); color: #F5A623; }
+    .stat-icon.red { background: rgba(224,92,92,0.15); color: #E05C5C; }
+    .stat-value { font-size: 30px; font-weight: 700; margin-bottom: 4px; letter-spacing: -1px; }
+    .stat-label { font-size: 13px; color: var(--text-secondary); font-weight: 500; }
+    .stat-sub { font-size: 12px; color: var(--text-secondary); margin-top: 8px; display: flex; align-items: center; gap: 4px; }
+    .stat-sub .badge-new { background: rgba(76,175,130,0.2); color: var(--success); padding: 2px 7px; border-radius: 8px; font-size: 11px; font-weight: 600; }
+
+    .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .chart-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px;
+    }
+    .chart-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 20px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+    .bar-chart { display: flex; align-items: flex-end; gap: 10px; height: 120px; }
+    .bar-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .bar { width: 100%; background: linear-gradient(to top, #4F8EF7, #7B5EA7); border-radius: 6px 6px 0 0; transition: height 0.8s cubic-bezier(0.34,1.56,0.64,1); min-height: 4px; }
+    .bar-label { font-size: 10px; color: var(--text-secondary); text-align: center; }
+    .bar-val { font-size: 11px; font-weight: 600; color: var(--accent); }
+
+    .recent-logs-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px;
+    }
+    .recent-logs-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 16px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+    .log-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .log-item:last-child { border-bottom: none; }
+    .log-level { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+    .log-level.INFO { background: rgba(79,142,247,0.15); color: var(--accent); }
+    .log-level.ERROR { background: rgba(224,92,92,0.15); color: var(--danger); }
+    .log-level.WARN { background: rgba(245,166,35,0.15); color: var(--warning); }
+    .log-message { font-size: 13px; color: var(--text-primary); flex: 1; line-height: 1.5; }
+    .log-time { font-size: 11px; color: var(--text-secondary); flex-shrink: 0; }
+
+    /* ═══════════ USERS ═══════════ */
+    .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .page-header h2 { font-size: 18px; font-weight: 600; }
+    .search-input-wrap { position: relative; }
+    .search-input-wrap .material-icons-round { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); font-size: 18px; }
+    .search-input { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px 10px 40px; color: var(--text-primary); font-family: inherit; font-size: 14px; outline: none; width: 260px; transition: border 0.2s; }
+    .search-input:focus { border-color: var(--accent); }
+
+    .table-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: rgba(255,255,255,0.03); }
+    thead th { padding: 13px 16px; font-size: 12px; font-weight: 600; color: var(--text-secondary); text-align: left; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,0.025); }
+    tbody td { padding: 14px 16px; font-size: 14px; }
+    .user-cell { display: flex; align-items: center; gap: 12px; }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0;
+      background: linear-gradient(135deg, #4F8EF7, #7B5EA7); color: #fff;
+    }
+    .user-name { font-weight: 500; }
+    .user-email { font-size: 12px; color: var(--text-secondary); }
+    .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+    .status-badge.active { background: rgba(76,175,130,0.15); color: var(--success); }
+    .status-badge.banned { background: rgba(224,92,92,0.15); color: var(--danger); }
+    .role-badge { padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+    .role-badge.admin { background: rgba(79,142,247,0.2); color: var(--accent); }
+    .role-badge.user { background: rgba(255,255,255,0.07); color: var(--text-secondary); }
+    .btn-toggle {
+      padding: 6px 14px; border-radius: 8px; border: 1px solid; font-size: 12px; font-weight: 600;
+      cursor: pointer; font-family: inherit; transition: all 0.18s;
+    }
+    .btn-toggle.lock { border-color: rgba(224,92,92,0.4); color: var(--danger); background: rgba(224,92,92,0.08); }
+    .btn-toggle.lock:hover { background: rgba(224,92,92,0.18); }
+    .btn-toggle.unlock { border-color: rgba(76,175,130,0.4); color: var(--success); background: rgba(76,175,130,0.08); }
+    .btn-toggle.unlock:hover { background: rgba(76,175,130,0.18); }
+    .pagination { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 16px; border-top: 1px solid var(--border); }
+    .page-btn { padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; background: none; color: var(--text-secondary); cursor: pointer; font-family: inherit; font-size: 13px; transition: all 0.18s; }
+    .page-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .page-btn:disabled { opacity: 0.35; cursor: default; }
+    .page-info { font-size: 13px; color: var(--text-secondary); }
+
+    /* ═══════════ LOGS ═══════════ */
+    .filter-bar { display: flex; gap: 8px; margin-bottom: 16px; }
+    .filter-chip {
+      padding: 6px 16px; border-radius: 20px; border: 1px solid var(--border);
+      background: none; color: var(--text-secondary); cursor: pointer; font-size: 13px; font-family: inherit; transition: all 0.18s;
+    }
+    .filter-chip.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .log-row { display: grid; grid-template-columns: 70px 110px 1fr 160px; gap: 12px; align-items: center; padding: 13px 16px; border-bottom: 1px solid var(--border); font-size: 13px; transition: background 0.15s; }
+    .log-row:hover { background: rgba(255,255,255,0.025); }
+    .log-row:last-child { border-bottom: none; }
+    .log-row-header { display: grid; grid-template-columns: 70px 110px 1fr 160px; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+    .log-row-header span { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* LOADING */
+    .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.1); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-overlay { display: flex; align-items: center; justify-content: center; padding: 48px; gap: 12px; color: var(--text-secondary); }
+
+    /* TOAST */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px; background: var(--bg-card);
+      border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px;
+      font-size: 14px; box-shadow: var(--shadow); z-index: 9999;
+      display: flex; align-items: center; gap: 10px; transform: translateY(100px); opacity: 0;
+      transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1); max-width: 360px;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.success .toast-icon { color: var(--success); }
+    #toast.error .toast-icon { color: var(--danger); }
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════ LOGIN SCREEN ═══════════════════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="logo-icon">
+        <img src="/assets/images/app_icon.png" alt="Logo" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit;" />
+      </div>
+      <div>
+        <span>MoneyFlow</span>
+        <small>Admin Panel</small>
+      </div>
+    </div>
+    <h2>Chào mừng trở lại!</h2>
+    <p>Đăng nhập để quản lý hệ thống MoneyFlow</p>
+    <div class="form-group">
+      <label>Tên đăng nhập</label>
+      <input type="text" id="login-username" placeholder="admin" autocomplete="username"/>
+    </div>
+    <div class="form-group">
+      <label>Mật khẩu</label>
+      <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password"
+             onkeydown="if(event.key==='Enter') doLogin()"/>
+    </div>
+    <button class="btn-primary" id="login-btn" onclick="doLogin()">Đăng nhập</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════ APP SHELL ═══════════════════ -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">
+        <img src="/assets/images/app_icon.png" alt="Logo" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit;" />
+      </div>
+      <div class="brand">MoneyFlow<small>Admin Panel</small></div>
+    </div>
+    <div class="nav-section-title">Tổng quan</div>
+    <div class="nav-item active" id="nav-dashboard" onclick="navigate('dashboard')">
+      <span class="material-icons-round">dashboard</span> Dashboard
+    </div>
+    <div class="nav-section-title" style="margin-top:16px">Quản lý</div>
+    <div class="nav-item" id="nav-users" onclick="navigate('users')">
+      <span class="material-icons-round">group</span> Người dùng
+    </div>
+    <div class="nav-item" id="nav-logs" onclick="navigate('logs')">
+      <span class="material-icons-round">receipt_long</span> System Logs
+    </div>
+    <div class="sidebar-footer">
+      <button class="logout-btn" onclick="logout()">
+        <span class="material-icons-round" style="font-size:18px">logout</span> Đăng xuất
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <h1 id="topbar-title">Dashboard</h1>
+      <div class="topbar-right">
+        <div class="admin-badge">
+          <span class="dot"></span>
+          <span class="material-icons-round" style="font-size:15px">admin_panel_settings</span>
+          Administrator
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ═══ PAGE: DASHBOARD ═══ -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-grid" id="stats-grid">
+          <div class="loading-overlay" style="grid-column:1/-1"><div class="spinner"></div> Đang tải...</div>
+        </div>
+        <div class="charts-row">
+          <div class="chart-card">
+            <h3>📈 User mới theo tháng</h3>
+            <div class="bar-chart" id="bar-chart"></div>
+          </div>
+          <div class="chart-card recent-logs-card">
+            <h3>⚡ Logs gần nhất</h3>
+            <div id="recent-logs-list"><div class="loading-overlay"><div class="spinner"></div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ PAGE: USERS ═══ -->
+      <div class="page" id="page-users">
+        <div class="page-header">
+          <h2>Quản lý người dùng</h2>
+          <div class="search-input-wrap">
+            <span class="material-icons-round">search</span>
+            <input class="search-input" type="text" id="user-search" placeholder="Tìm theo tên, email..." oninput="debounceSearch()"/>
+          </div>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Người dùng</th><th>Vai trò</th>
+                <th>Giao dịch</th><th>Ngày tham gia</th>
+                <th>Trạng thái</th><th>Hành động</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody">
+              <tr><td colspan="7"><div class="loading-overlay"><div class="spinner"></div> Đang tải...</div></td></tr>
+            </tbody>
+          </table>
+          <div class="pagination">
+            <span class="page-info" id="users-page-info"></span>
+            <button class="page-btn" id="btn-prev" onclick="loadUsers(currentUsersPage-1)" disabled>‹ Trước</button>
+            <button class="page-btn" id="btn-next" onclick="loadUsers(currentUsersPage+1)" disabled>Sau ›</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ PAGE: LOGS ═══ -->
+      <div class="page" id="page-logs">
+        <div class="page-header">
+          <h2>System Logs</h2>
+          <button class="page-btn" onclick="loadLogs(1)" style="display:flex;align-items:center;gap:6px">
+            <span class="material-icons-round" style="font-size:16px">refresh</span> Làm mới
+          </button>
+        </div>
+        <div class="filter-bar">
+          <button class="filter-chip active" id="filter-all" onclick="setLogFilter('')">Tất cả</button>
+          <button class="filter-chip" id="filter-auto" onclick="setLogFilter('AUTO_DEPOSIT')">Auto Deposit</button>
+          <button class="filter-chip" id="filter-auth" onclick="setLogFilter('AUTH')">Auth</button>
+          <button class="filter-chip" id="filter-sys" onclick="setLogFilter('SYSTEM')">System</button>
+        </div>
+        <div class="table-card">
+          <div class="log-row-header">
+            <span>Mức độ</span><span>Danh mục</span><span>Nội dung</span><span>Thời gian</span>
+          </div>
+          <div id="logs-list">
+            <div class="loading-overlay"><div class="spinner"></div> Đang tải...</div>
+          </div>
+          <div class="pagination">
+            <span class="page-info" id="logs-page-info"></span>
+            <button class="page-btn" id="btn-log-prev" onclick="loadLogs(currentLogsPage-1)" disabled>‹ Trước</button>
+            <button class="page-btn" id="btn-log-next" onclick="loadLogs(currentLogsPage+1)" disabled>Sau ›</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- TOAST -->
+<div id="toast">
+  <span class="material-icons-round toast-icon">check_circle</span>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+  const API = window.location.origin + '/api/admin';
+  let adminToken = localStorage.getItem('admin_token') || '';
+  let currentUsersPage = 1, currentLogsPage = 1, currentLogFilter = '';
+  let searchTimer = null;
+
+  // ─── AUTO-LOGIN ─────────────────────────────────────────
+  if (adminToken) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').classList.add('visible');
+    loadDashboard();
+  }
+
+  // ─── LOGIN ───────────────────────────────────────────────
+  async function doLogin() {
+    const username = document.getElementById('login-username').value.trim();
+    const password = document.getElementById('login-password').value;
+    const btn = document.getElementById('login-btn');
+    const errEl = document.getElementById('login-error');
+    btn.innerHTML = '<div class="spinner" style="margin:auto"></div>';
+    btn.disabled = true;
+    errEl.textContent = '';
+    try {
+      const res = await fetch(API + '/login', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (data.status === 'success') {
+        adminToken = data.data.token;
+        localStorage.setItem('admin_token', adminToken);
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('app').classList.add('visible');
+        loadDashboard();
+      } else {
+        errEl.textContent = data.message || 'Đăng nhập thất bại!';
+      }
+    } catch {
+      errEl.textContent = 'Không thể kết nối server!';
+    } finally {
+      btn.innerHTML = 'Đăng nhập'; btn.disabled = false;
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem('admin_token');
+    adminToken = '';
+    document.getElementById('app').classList.remove('visible');
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('login-password').value = '';
+  }
+
+  // ─── NAVIGATION ──────────────────────────────────────────
+  function navigate(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    document.getElementById('nav-' + page).classList.add('active');
+    const titles = { dashboard: 'Dashboard', users: 'Quản lý người dùng', logs: 'System Logs' };
+    document.getElementById('topbar-title').textContent = titles[page] || page;
+    if (page === 'dashboard') loadDashboard();
+    if (page === 'users') loadUsers(1);
+    if (page === 'logs') loadLogs(1);
+  }
+
+  // ─── API HELPER ───────────────────────────────────────────
+  async function apiFetch(path, opts = {}) {
+    const res = await fetch(API + path, {
+      ...opts,
+      headers: { 'Authorization': 'Bearer ' + adminToken, 'Content-Type': 'application/json', ...(opts.headers || {}) }
+    });
+    if (res.status === 401 || res.status === 403) { logout(); return null; }
+    return res.json();
+  }
+
+  // ─── DASHBOARD ────────────────────────────────────────────
+  async function loadDashboard() {
+    const data = await apiFetch('/stats');
+    if (!data || data.status !== 'success') return;
+    const d = data.data;
+
+    document.getElementById('stats-grid').innerHTML = `
+      <div class="stat-card blue">
+        <div class="stat-icon blue"><span class="material-icons-round">group</span></div>
+        <div class="stat-value">${d.totalUsers.toLocaleString()}</div>
+        <div class="stat-label">Tổng người dùng</div>
+        <div class="stat-sub"><span class="badge-new">+${d.newUsersThisMonth}</span> tháng này</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-icon green"><span class="material-icons-round">how_to_reg</span></div>
+        <div class="stat-value">${d.totalActiveUsers.toLocaleString()}</div>
+        <div class="stat-label">Đang hoạt động</div>
+        <div class="stat-sub">/ ${d.totalUsers} tổng số</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="stat-icon orange"><span class="material-icons-round">receipt</span></div>
+        <div class="stat-value">${d.totalTransactions.toLocaleString()}</div>
+        <div class="stat-label">Tổng giao dịch</div>
+        <div class="stat-sub">Toàn hệ thống</div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-icon red"><span class="material-icons-round">block</span></div>
+        <div class="stat-value">${d.bannedUsers}</div>
+        <div class="stat-label">Bị khóa</div>
+        <div class="stat-sub">Tài khoản bị vô hiệu</div>
+      </div>`;
+
+    // Bar chart
+    const maxVal = Math.max(...d.userGrowth.map(x => x.count), 1);
+    document.getElementById('bar-chart').innerHTML = d.userGrowth.map(g => `
+      <div class="bar-item">
+        <div class="bar-val">${g.count}</div>
+        <div class="bar" style="height:${Math.max((g.count/maxVal)*100, 4)}px"></div>
+        <div class="bar-label">${g.month}</div>
+      </div>`).join('');
+
+    // Recent logs
+    const logsHtml = d.recentLogs.length === 0
+      ? '<p style="color:var(--text-secondary);font-size:13px;padding:16px 0">Chưa có log nào.</p>'
+      : d.recentLogs.map(l => `
+          <div class="log-item">
+            <span class="log-level ${l.level}">${l.level}</span>
+            <span class="log-message">${l.message}</span>
+            <span class="log-time">${fmtDate(l.createdAt)}</span>
+          </div>`).join('');
+    document.getElementById('recent-logs-list').innerHTML = logsHtml;
+  }
+
+  // ─── USERS ───────────────────────────────────────────────
+  async function loadUsers(page = 1) {
+    currentUsersPage = page;
+    const search = document.getElementById('user-search')?.value || '';
+    const tbody = document.getElementById('users-tbody');
+    tbody.innerHTML = '<tr><td colspan="7"><div class="loading-overlay"><div class="spinner"></div></div></td></tr>';
+    const data = await apiFetch(`/users?page=${page}&limit=15&search=${encodeURIComponent(search)}`);
+    if (!data || data.status !== 'success') return;
+    const { users, total, totalPages } = data.data;
+
+    if (users.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text-secondary)">Không tìm thấy người dùng nào.</td></tr>';
+    } else {
+      tbody.innerHTML = users.map((u, i) => `
+        <tr id="user-row-${u.id}">
+          <td style="color:var(--text-secondary);font-size:12px">${(page-1)*15+i+1}</td>
+          <td>
+            <div class="user-cell">
+              <div class="avatar">${(u.full_name || u.email).charAt(0).toUpperCase()}</div>
+              <div>
+                <div class="user-name">${escHtml(u.full_name || '—')}</div>
+                <div class="user-email">${escHtml(u.email)}</div>
+              </div>
+            </div>
+          </td>
+          <td><span class="role-badge ${u.role === 'ADMIN' ? 'admin' : 'user'}">${u.role || 'USER'}</span></td>
+          <td>${u._count?.transactions ?? 0}</td>
+          <td style="color:var(--text-secondary)">${fmtDate(u.createdAt)}</td>
+          <td>
+            <span class="status-badge ${u.isActive !== false ? 'active' : 'banned'}">
+              <span class="material-icons-round" style="font-size:13px">${u.isActive !== false ? 'check_circle' : 'block'}</span>
+              ${u.isActive !== false ? 'Hoạt động' : 'Bị khóa'}
+            </span>
+          </td>
+          <td>
+            <button class="btn-toggle ${u.isActive !== false ? 'lock' : 'unlock'}" onclick="toggleUser(${u.id}, ${u.isActive !== false})">
+              <span class="material-icons-round" style="font-size:13px;vertical-align:middle">${u.isActive !== false ? 'lock' : 'lock_open'}</span>
+              ${u.isActive !== false ? 'Khóa' : 'Mở khóa'}
+            </button>
+          </td>
+        </tr>`).join('');
+    }
+
+    document.getElementById('users-page-info').textContent = `${total} người dùng — Trang ${page}/${totalPages}`;
+    document.getElementById('btn-prev').disabled = page <= 1;
+    document.getElementById('btn-next').disabled = page >= totalPages;
+  }
+
+  async function toggleUser(userId, isCurrentlyActive) {
+    const data = await apiFetch(`/users/${userId}/toggle-status`, { method: 'PATCH' });
+    if (!data) return;
+    if (data.status === 'success') {
+      showToast(data.message, 'success');
+      loadUsers(currentUsersPage);
+    } else {
+      showToast(data.message || 'Lỗi!', 'error');
+    }
+  }
+
+  function debounceSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => loadUsers(1), 400);
+  }
+
+  // ─── LOGS ────────────────────────────────────────────────
+  async function loadLogs(page = 1) {
+    currentLogsPage = page;
+    const listEl = document.getElementById('logs-list');
+    listEl.innerHTML = '<div class="loading-overlay"><div class="spinner"></div> Đang tải...</div>';
+    const data = await apiFetch(`/logs?page=${page}&limit=30&category=${currentLogFilter}`);
+    if (!data || data.status !== 'success') return;
+    const { logs, total, totalPages } = data.data;
+
+    if (logs.length === 0) {
+      listEl.innerHTML = '<p style="color:var(--text-secondary);font-size:13px;text-align:center;padding:32px">Không có log nào.</p>';
+    } else {
+      listEl.innerHTML = logs.map(l => `
+        <div class="log-row">
+          <span class="log-level ${l.level}">${l.level}</span>
+          <span style="color:var(--text-secondary);font-size:12px">${l.category}</span>
+          <span>${escHtml(l.message)}</span>
+          <span style="color:var(--text-secondary)">${fmtDate(l.createdAt)}</span>
+        </div>`).join('');
+    }
+
+    document.getElementById('logs-page-info').textContent = `${total} logs — Trang ${page}/${totalPages}`;
+    document.getElementById('btn-log-prev').disabled = page <= 1;
+    document.getElementById('btn-log-next').disabled = page >= totalPages;
+  }
+
+  function setLogFilter(cat) {
+    currentLogFilter = cat;
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    const id = cat === '' ? 'filter-all' : cat === 'AUTO_DEPOSIT' ? 'filter-auto' : cat === 'AUTH' ? 'filter-auth' : 'filter-sys';
+    document.getElementById(id)?.classList.add('active');
+    loadLogs(1);
+  }
+
+  // ─── HELPERS ─────────────────────────────────────────────
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    try {
+      const d = new Date(iso);
+      return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    } catch { return '—'; }
+  }
+  function escHtml(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  let toastTimer;
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    document.getElementById('toast-msg').textContent = msg;
+    t.className = type;
+    t.querySelector('.toast-icon').textContent = type === 'success' ? 'check_circle' : 'error';
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+  }
+</script>
+</body>
+</html>

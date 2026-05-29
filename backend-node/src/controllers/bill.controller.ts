@@ -1,8 +1,6 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
 import { emitToUser } from '../services/socket.service';
-
-const prisma = new PrismaClient();
+import prisma from '../lib/prisma';
 
 const formatCurrency = (val: number) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);

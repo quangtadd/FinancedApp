@@ -1,6 +1,13 @@
-import { PrismaClient } from '@prisma/client';
+import prisma from '../lib/prisma';
 
-const prisma = new PrismaClient();
+// Helper: ghi log vào bảng system_logs
+async function writeLog(level: string, category: string, message: string, userId?: number) {
+  try {
+    await (prisma as any).systemLog.create({
+      data: { level, category, message, userId: userId ?? null }
+    });
+  } catch (_) { /* không để log lỗi ảnh hưởng flow chính */ }
+}
 
 // Hàm kiểm tra xem đã đến lúc auto-deposit chưa và đã chạy trong kỳ này chưa
 async function shouldRunAutoDeposit(userId: number, walletId: number, cronString: string, now: Date): Promise<boolean> {
@@ -130,6 +137,7 @@ export async function runAutoDepositJob() {
         });
 
         console.log(`✅ [AUTO-DEPOSIT] Nạp ${amount} cho user ${member.userId} vào ${member.wallet.name} thành công.`);
+        await writeLog('INFO', 'AUTO_DEPOSIT', `Đã tự động nạp ${amount.toLocaleString('vi-VN')}₫ cho user #${member.userId} vào quỹ "${member.wallet.name}"`, member.userId);
       }
     }
 
@@ -204,10 +212,12 @@ export async function runAutoDepositJob() {
       });
 
       console.log(`✅ [AUTO-DEPOSIT PIGGY] Nạp ${amount} cho user ${pig.userId} vào ${pig.name} thành công.`);
+      await writeLog('INFO', 'AUTO_DEPOSIT', `Đã tự động bỏ ${amount.toLocaleString('vi-VN')}₫ vào ống heo "${pig.name}" của user #${pig.userId}`, pig.userId);
     }
 
   } catch (err) {
     console.error('❌ [AUTO-DEPOSIT JOB] Lỗi:', err);
+    await writeLog('ERROR', 'AUTO_DEPOSIT', `Lỗi job auto-deposit: ${(err as any)?.message ?? err}`);
   }
 }
 

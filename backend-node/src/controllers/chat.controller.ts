@@ -1,8 +1,6 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
 import { GoogleGenerativeAI, Content } from '@google/generative-ai';
-
-const prisma = new PrismaClient();
+import prisma from '../lib/prisma';
 
 // In-memory conversation store: { userId: Content[] }
 // Content[] là định dạng history của Gemini SDK

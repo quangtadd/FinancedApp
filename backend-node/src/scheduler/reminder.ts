@@ -1,6 +1,4 @@
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import prisma from '../lib/prisma';
 
 // Chạy mỗi giờ (hoặc phút) để kiểm tra nhắc nhở
 // Tạo thông báo nhắc nhở cho tất cả ví có reminderEnabled = true

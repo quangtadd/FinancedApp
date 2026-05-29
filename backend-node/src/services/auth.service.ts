@@ -1,9 +1,8 @@
-import { PrismaClient } from '@prisma/client';
+import prisma from '../lib/prisma';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { OAuth2Client } from 'google-auth-library';
 
-const prisma = new PrismaClient();
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 export const registerUser = async (email: string, password_hash: string, full_name?: string) => {
@@ -26,10 +25,13 @@ export const registerUser = async (email: string, password_hash: string, full_na
 
 export const loginUser = async (email: string, password_hash: string) => {
   // 1. Find user
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await prisma.user.findUnique({ where: { email } }) as any;
   if (!user) throw new Error('Tài khoản không tồn tại!');
 
-  // 2. Validate password
+  // 2. Kiểm tra tài khoản có bị khóa không
+  if (user.isActive === false) throw new Error('Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Admin!');
+
+  // 3. Validate password
   if (!user.password_hash) throw new Error('Tài khoản này được đăng ký qua Google, vui lòng Đăng nhập bằng Google!');
   const isValid = await bcrypt.compare(password_hash, user.password_hash);
   if (!isValid) throw new Error('Mật khẩu không chính xác!');
@@ -52,7 +54,7 @@ export const googleLogin = async (idToken: string) => {
   const payload = ticket.getPayload();
   if (!payload || !payload.email) throw new Error('Token Google không hợp lệ!');
 
-  let user = await prisma.user.findUnique({ where: { email: payload.email } });
+  let user = await prisma.user.findUnique({ where: { email: payload.email } }) as any;
 
   if (!user) {
     user = await prisma.user.create({
@@ -62,6 +64,9 @@ export const googleLogin = async (idToken: string) => {
       },
     });
   }
+
+  // Kiểm tra tài khoản có bị khóa không
+  if (user.isActive === false) throw new Error('Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Admin!');
 
   const token = jwt.sign(
     { userId: user.id, email: user.email },

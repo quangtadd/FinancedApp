@@ -1,8 +1,6 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
 import { checkBudgetAfterTransaction } from './budget.controller';
-
-const prisma = new PrismaClient();
+import prisma from '../lib/prisma';
 
 // GET /api/transactions - Lấy danh sách giao dịch + số dư
 export const getTransactions = async (req: Request, res: Response): Promise<void> => {

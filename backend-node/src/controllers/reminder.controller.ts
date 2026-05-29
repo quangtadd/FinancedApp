@@ -1,7 +1,5 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import prisma from '../lib/prisma';
 
 // Kiểm tra xem user có quyền truy cập wallet không
 // - PIGGY_BANK / PERSONAL: user phải là chủ sở hữu
