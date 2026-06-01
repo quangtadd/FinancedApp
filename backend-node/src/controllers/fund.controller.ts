@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
+import { emitToUser } from '../services/socket.service';
 
 // Create a new Fund
 export const createFund = async (req: Request, res: Response): Promise<void> => {
@@ -251,7 +252,7 @@ export const addMoneyToFund = async (req: Request, res: Response): Promise<void>
         });
 
         for (const member of allMembers) {
-          await (prisma.userNotification as any).create({
+          const goalNotif = await (prisma.userNotification as any).create({
             data: {
               userId: member.userId,
               senderId: user.userId,
@@ -262,6 +263,8 @@ export const addMoneyToFund = async (req: Request, res: Response): Promise<void>
               status: 'PENDING',
             }
           });
+          // 🔔 Real-time: đẩy thông báo chúc mừng tới từng thành viên
+          emitToUser(member.userId, 'new_notification', goalNotif);
         }
       }
     }
@@ -350,7 +353,7 @@ export const withdrawFromFund = async (req: Request, res: Response): Promise<voi
       });
 
       for (const manager of managers) {
-        await (prisma.userNotification as any).create({
+        const withdrawNotif = await (prisma.userNotification as any).create({
           data: {
             userId: manager.userId,
             senderId: user.userId,
@@ -361,6 +364,8 @@ export const withdrawFromFund = async (req: Request, res: Response): Promise<voi
             status: 'PENDING',
           }
         });
+        // 🔔 Real-time: đẩy thông báo yêu cầu rút tới manager ngay lập tức
+        emitToUser(manager.userId, 'new_notification', withdrawNotif);
       }
 
       res.status(200).json({ status: 'success', message: 'Yêu cầu rút tiền đã được gửi và đang chờ trưởng quỹ duyệt!' });

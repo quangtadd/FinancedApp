@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
+import { emitToUser } from '../services/socket.service';
 
 // Create a new Piggy Bank
 export const createPiggyBank = async (req: Request, res: Response): Promise<void> => {
@@ -121,7 +122,7 @@ export const addMoneyToPiggyBank = async (req: Request, res: Response): Promise<
         where: { walletId: piggyBank.id, type: 'PIGGY_GOAL_REACHED' }
       });
       if (!alreadySent) {
-        await (prisma.userNotification as any).create({
+        const goalNotif = await (prisma.userNotification as any).create({
           data: {
             userId: user.userId,
             walletId: piggyBank.id,
@@ -131,6 +132,8 @@ export const addMoneyToPiggyBank = async (req: Request, res: Response): Promise<
             status: 'PENDING',
           }
         });
+        // 🔔 Real-time: đẩy thông báo chúc mừng ngay lập tức
+        emitToUser(user.userId, 'new_notification', goalNotif);
       }
     }
 

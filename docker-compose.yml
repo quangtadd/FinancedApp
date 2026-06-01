@@ -1,6 +1,6 @@
-version: '3.8'
 
 services:
+  # ─── MySQL Database ────────────────────────────────────────────
   mysql:
     image: mysql:8.0
     container_name: finance_app_mysql
@@ -12,8 +12,15 @@ services:
       - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+    # Health check: đợi MySQL sẵn sàng nhận kết nối trước khi báo healthy
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-ppassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
-  # phpmyadmin (Tuỳ chọn: Giao diện UI quản lý database ở localhost:8080)
+  # ─── phpMyAdmin (Tuỳ chọn - UI quản lý DB tại localhost:8088) ──
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
     container_name: finance_app_phpmyadmin
@@ -24,8 +31,10 @@ services:
     ports:
       - "8088:80"
     depends_on:
-      - mysql
+      mysql:
+        condition: service_healthy
 
+  # ─── Backend Node.js ───────────────────────────────────────────
   backend-node:
     build:
       context: ./backend-node
@@ -34,13 +43,23 @@ services:
     restart: always
     ports:
       - "3000:3000"
+    # Load biến môi trường từ file .env (các giá trị không bị ghi đè bên dưới)
     env_file:
       - ./backend-node/.env
     environment:
-      # Ghi đè DATABASE_URL để kết nối tới container mysql trong cùng network Docker
-      - DATABASE_URL=mysql://root:password@mysql:3306/finance_app
+      # Ghi đè DATABASE_URL: trỏ tới container mysql trong cùng Docker network
+      DATABASE_URL: mysql://root:password@mysql:3306/finance_app?connection_limit=10&pool_timeout=10&connect_timeout=30
+      NODE_ENV: production
     depends_on:
-      - mysql
+      mysql:
+        condition: service_healthy
+    # Health check backend: gọi /api/health (hoặc /)
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000', r => process.exit(r.statusCode < 500 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
 
 volumes:
   mysql_data:

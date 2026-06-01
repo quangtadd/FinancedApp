@@ -2,3 +2,8 @@ node_modules
 dist
 npm-debug.log
 .env
+*.log
+.git
+.gitignore
+.dockerignore
+README.md

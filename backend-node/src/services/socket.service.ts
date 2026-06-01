@@ -3,6 +3,8 @@ import { Server as SocketIOServer, Socket } from 'socket.io';
 
 // Map userId (number) -> socketId (string)
 const userSocketMap = new Map<number, string>();
+// Map ngược: socketId (string) -> userId (number) — giúp disconnect nhanh hơn O(1)
+const socketUserMap = new Map<string, number>();
 
 let io: SocketIOServer;
 
@@ -23,18 +25,31 @@ export function initSocketIO(httpServer: HttpServer): SocketIOServer {
     // Client phải gửi sự kiện 'register' ngay sau khi connect kèm userId
     socket.on('register', (userId: number) => {
       if (!userId) return;
+
+      // Nếu userId đã có socket cũ → ghi log overwrite (switch account hoặc reconnect)
+      const oldSocketId = userSocketMap.get(userId);
+      if (oldSocketId && oldSocketId !== socket.id) {
+        console.log(`🔄 User ${userId} re-register: socket cũ ${oldSocketId} → mới ${socket.id}`);
+        socketUserMap.delete(oldSocketId); // Dọn reverse map
+      }
+
       userSocketMap.set(userId, socket.id);
+      socketUserMap.set(socket.id, userId);
       console.log(`✅ User ${userId} đã đăng ký socket ${socket.id}`);
     });
 
     socket.on('disconnect', () => {
-      // Xoá khỏi map khi ngắt kết nối
-      userSocketMap.forEach((socketId, userId) => {
-        if (socketId === socket.id) {
+      // Dùng reverse map O(1) thay vì forEach O(n)
+      const userId = socketUserMap.get(socket.id);
+      if (userId !== undefined) {
+        // Chỉ xóa nếu socket hiện tại vẫn là socket đang đăng ký của user đó
+        // (tránh xóa nhầm khi user đã re-register sang socket mới)
+        if (userSocketMap.get(userId) === socket.id) {
           userSocketMap.delete(userId);
           console.log(`❌ User ${userId} đã ngắt kết nối socket ${socket.id}`);
         }
-      });
+        socketUserMap.delete(socket.id);
+      }
     });
   });
 
